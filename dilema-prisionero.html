@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dilema del Prisionero - Juego Interactivo</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        // Simple storage implementation using localStorage
+        window.storage = {
+            get: async (key) => {
+                const value = localStorage.getItem(key);
+                return value ? { value } : null;
+            },
+            set: async (key, value) => {
+                localStorage.setItem(key, value);
+            }
+        };
+        
+        // Lucide icons as inline SVG components
+        const Users = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+        );
+        
+        const Trophy = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+            </svg>
+        );
+        
+        const RotateCcw = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+            </svg>
+        );
+        
+        const Play = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        );
+        
+        const Copy = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+        );
+        
+        const RefreshCw = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+        );
+        
+        const Clock = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        );
+        
+        const Shield = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+        );
+        
+        const Mail = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+        );
+        
+        function PrisonersDilemma() {
+          const [gameState, setGameState] = useState('menu');
+          const [role, setRole] = useState(null);
+          const [roomCode, setRoomCode] = useState('');
+          const [totalRounds, setTotalRounds] = useState(7);
+          const [timePerRound, setTimePerRound] = useState(30);
+          const [adminEmail, setAdminEmail] = useState('');
+          const [numGames, setNumGames] = useState(1);
+          const [generatedCodes, setGeneratedCodes] = useState([]);
+          const [inputRoomCode, setInputRoomCode] = useState('');
+          const [gameData, setGameData] = useState(null);
+          const [error, setError] = useState('');
+          const [isLoading, setIsLoading] = useState(false);
+          const [timeLeft, setTimeLeft] = useState(null);
+          const [resultCountdown, setResultCountdown] = useState(null);
+          const [emailSent, setEmailSent] = useState(false);
+
+          const generateRoomCode = () => {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+          };
+
+          const loadGameData = async (code) => {
+            try {
+              const result = await window.storage.get(`game:${code}`);
+              if (result) {
+                return JSON.parse(result.value);
+              }
+              return null;
+            } catch (e) {
+              return null;
+            }
+          };
+
+          const saveGameData = async (code, data) => {
+            try {
+              await window.storage.set(`game:${code}`, JSON.stringify(data));
+              return true;
+            } catch (e) {
+              console.error('Error saving game:', e);
+              return false;
+            }
+          };
+
+          const generateEmailBody = () => {
+            if (!gameData) return '';
+            
+            let body = `RESULTADOS DEL JUEGO - DILEMA DEL PRISIONERO\\n`;
+            body += `========================================\\n\\n`;
+            body += `Sala: ${roomCode}\\n`;
+            body += `Rondas totales: ${gameData.totalRounds}\\n`;
+            body += `Tiempo por decisión: ${gameData.timePerRound} segundos\\n\\n`;
+            
+            body += `PUNTUACIÓN FINAL:\\n`;
+            body += `----------------\\n`;
+            body += `Jugador 1: ${gameData.player1.score} puntos\\n`;
+            body += `Jugador 2: ${gameData.player2.score} puntos\\n\\n`;
+            
+            if (gameData.player1.score > gameData.player2.score) {
+              body += `🏆 GANADOR: Jugador 1\\n\\n`;
+            } else if (gameData.player2.score > gameData.player1.score) {
+              body += `🏆 GANADOR: Jugador 2\\n\\n`;
+            } else {
+              body += `🤝 RESULTADO: Empate\\n\\n`;
+            }
+            
+            body += `HISTORIAL DE RONDAS:\\n`;
+            body += `--------------------\\n`;
+            gameData.history.forEach((h, idx) => {
+              body += `\\nRonda ${h.round}:\\n`;
+              body += `  Jugador 1: ${h.p1Choice} → +${h.p1Points} puntos (Total: ${gameData.history.slice(0, idx + 1).reduce((sum, r) => sum + r.p1Points, 0)})\\n`;
+              body += `  Jugador 2: ${h.p2Choice} → +${h.p2Points} puntos (Total: ${gameData.history.slice(0, idx + 1).reduce((sum, r) => sum + r.p2Points, 0)})\\n`;
+            });
+            
+            body += `\\n\\nGracias por jugar el Dilema del Prisionero!`;
+            
+            return body;
+          };
+
+          const sendResultsEmail = () => {
+            if (!gameData || !gameData.adminEmail) return;
+            
+            const emailBody = generateEmailBody();
+            const subject = `Resultados - Dilema del Prisionero (Sala ${roomCode})`;
+            
+            const mailtoLink = `mailto:${gameData.adminEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
+            window.open(mailtoLink, '_blank');
+            setEmailSent(true);
+          };
+
+          const createAdminGame = async () => {
+            const validRounds = totalRounds === '' || totalRounds < 1 ? 7 : totalRounds;
+            const validTime = timePerRound === '' || timePerRound < 5 ? 30 : timePerRound;
+            const validNumGames = numGames === '' || numGames < 1 ? 1 : numGames;
+            
+            setTotalRounds(validRounds);
+            setTimePerRound(validTime);
+            setNumGames(validNumGames);
+            
+            const codes = [];
+            
+            for (let i = 0; i < validNumGames; i++) {
+              const code = generateRoomCode();
+              const newGame = {
+                roomCode: code,
+                totalRounds: validRounds,
+                timePerRound: validTime,
+                adminEmail: adminEmail,
+                round: 1,
+                player1: { name: 'Jugador 1', score: 0, choice: null, connected: false },
+                player2: { name: 'Jugador 2', score: 0, choice: null, connected: false },
+                phase: 'waiting',
+                history: [],
+                lastRoundPoints: { p1: 0, p2: 0 },
+                roundStartTime: null,
+                createdAt: Date.now()
+              };
+              
+              await saveGameData(code, newGame);
+              codes.push({ code, game: newGame });
+            }
+            
+            setGeneratedCodes(codes);
+            setRole('admin');
+            setGameState('multiAdminLobby');
+          };
+
+          const joinAsPlayer = async (playerNum) => {
+            setError('');
+            setIsLoading(true);
+            const code = inputRoomCode.toUpperCase();
+            const game = await loadGameData(code);
+            
+            if (!game) {
+              setError('Sala no encontrada');
+              setIsLoading(false);
+              return;
+            }
+            
+            if (playerNum === 1 && game.player1.connected) {
+              setError('El Jugador 1 ya está conectado');
+              setIsLoading(false);
+              return;
+            }
+            
+            if (playerNum === 2 && game.player2.connected) {
+              setError('El Jugador 2 ya está conectado');
+              setIsLoading(false);
+              return;
+            }
+            
+            if (playerNum === 1) {
+              game.player1.connected = true;
+            } else {
+              game.player2.connected = true;
+            }
+            
+            if (game.player1.connected && game.player2.connected) {
+              game.phase = 'playing';
+              game.roundStartTime = Date.now();
+            }
+            
+            await saveGameData(code, game);
+            
+            setRoomCode(code);
+            setRole(`player${playerNum}`);
+            setGameData(game);
+            setGameState('playing');
+            setIsLoading(false);
+          };
+
+          const checkForUpdates = async () => {
+            if (!roomCode) return;
+            const updated = await loadGameData(roomCode);
+            if (updated && JSON.stringify(updated) !== JSON.stringify(gameData)) {
+              setGameData(updated);
+              if (updated.player1.connected && updated.player2.connected && gameState === 'adminLobby') {
+                setGameState('playing');
+              }
+            }
+          };
+
+          useEffect(() => {
+            if (gameData && role === 'admin' && 
+                gameData.player1.connected && 
+                gameData.player2.connected && 
+                gameData.phase === 'waiting') {
+              const autoStart = async () => {
+                const updated = { ...gameData };
+                updated.phase = 'playing';
+                updated.roundStartTime = Date.now();
+                await saveGameData(roomCode, updated);
+                setGameData(updated);
+                setGameState('playing');
+              };
+              autoStart();
+            }
+          }, [gameData?.player1.connected, gameData?.player2.connected, gameData?.phase, role]);
+
+          useEffect(() => {
+            if (gameData && gameData.phase === 'result') {
+              setResultCountdown(5);
+              
+              const countInterval = setInterval(() => {
+                setResultCountdown(prev => {
+                  if (prev <= 1) {
+                    clearInterval(countInterval);
+                    return 0;
+                  }
+                  return prev - 1;
+                });
+              }, 1000);
+              
+              const timer = setTimeout(async () => {
+                const updated = await loadGameData(roomCode);
+                if (!updated || updated.phase !== 'result') return;
+                
+                if (updated.round < updated.totalRounds) {
+                  updated.round += 1;
+                  updated.player1.choice = null;
+                  updated.player2.choice = null;
+                  updated.phase = 'playing';
+                  updated.roundStartTime = Date.now();
+                } else {
+                  updated.phase = 'finished';
+                  updated.roundStartTime = null;
+                }
+                
+                await saveGameData(roomCode, updated);
+                setGameData(updated);
+                setResultCountdown(null);
+              }, 5000);
+              
+              return () => {
+                clearTimeout(timer);
+                clearInterval(countInterval);
+                setResultCountdown(null);
+              };
+            }
+          }, [gameData?.phase, gameData?.round, roomCode]);
+
+          useEffect(() => {
+            if (gameData && gameData.phase === 'playing' && gameData.roundStartTime) {
+              const interval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - gameData.roundStartTime) / 1000);
+                const remaining = gameData.timePerRound - elapsed;
+                
+                if (remaining <= 0) {
+                  setTimeLeft(0);
+                  handleTimeout();
+                } else {
+                  setTimeLeft(remaining);
+                }
+              }, 100);
+              
+              return () => clearInterval(interval);
+            } else {
+              setTimeLeft(null);
+            }
+          }, [gameData?.phase, gameData?.roundStartTime, gameData?.timePerRound]);
+
+          useEffect(() => {
+            if (roomCode && gameState !== 'menu') {
+              const interval = setInterval(checkForUpdates, 1500);
+              return () => clearInterval(interval);
+            }
+          }, [roomCode, gameData, gameState]);
+
+          const handleTimeout = async () => {
+            if (role === 'admin') return;
+            
+            const playerNum = role === 'player1' ? 1 : 2;
+            const playerKey = `player${playerNum}`;
+            
+            if (gameData && !gameData[playerKey].choice) {
+              await makeChoice('cooperar');
+            }
+          };
+
+          const calculatePoints = (choice1, choice2) => {
+            if (choice1 === 'cooperar' && choice2 === 'cooperar') {
+              return { p1: 5, p2: 5 };
+            } else if (choice1 === 'no cooperar' && choice2 === 'no cooperar') {
+              return { p1: 3, p2: 3 };
+            } else if (choice1 === 'cooperar' && choice2 === 'no cooperar') {
+              return { p1: 2, p2: 6 };
+            } else {
+              return { p1: 6, p2: 2 };
+            }
+          };
+
+          const makeChoice = async (choice) => {
+            const updated = await loadGameData(roomCode);
+            if (!updated) return;
+            
+            const playerNum = role === 'player1' ? 1 : 2;
+            const playerKey = `player${playerNum}`;
+            
+            if (updated[playerKey].choice) return;
+            
+            updated[playerKey].choice = choice;
+            
+            if (updated.player1.choice && updated.player2.choice) {
+              const points = calculatePoints(updated.player1.choice, updated.player2.choice);
+              updated.lastRoundPoints = points;
+              updated.player1.score += points.p1;
+              updated.player2.score += points.p2;
+              updated.history.push({
+                round: updated.round,
+                p1Choice: updated.player1.choice,
+                p2Choice: updated.player2.choice,
+                p1Points: points.p1,
+                p2Points: points.p2
+              });
+              updated.phase = 'result';
+              updated.roundStartTime = null;
+            }
+            
+            await saveGameData(roomCode, updated);
+            setGameData(updated);
+          };
+
+          const resetToMenu = () => {
+            setGameState('menu');
+            setRoomCode('');
+            setRole(null);
+            setGameData(null);
+            setInputRoomCode('');
+            setError('');
+            setTimeLeft(null);
+            setEmailSent(false);
+            setGeneratedCodes([]);
+          };
+
+          const copyRoomCode = () => {
+            navigator.clipboard.writeText(roomCode);
+          };
+
+          const copyAllCodes = () => {
+            const allCodes = generatedCodes.map(g => g.code).join('\n');
+            navigator.clipboard.writeText(allCodes);
+          };
+
+          const copyIndividualCode = (code) => {
+            navigator.clipboard.writeText(code);
+          };
+
+          if (gameState === 'menu') {
+            return (
+              <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 p-8 flex items-center justify-center">
+                <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+                  <div className="flex items-center justify-center gap-3 mb-8">
+                    <Users className="w-10 h-10 text-purple-600" />
+                    <h1 className="text-3xl font-bold text-gray-800">Dilema del Prisionero</h1>
+                  </div>
+                  <div className="space-y-4">
+                    <button onClick={() => setGameState('adminSetup')} className="w-full px-6 py-6 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-lg font-semibold transition flex items-center justify-center gap-3 shadow-lg">
+                      <Shield className="w-6 h-6" />
+                      <div className="text-left"><div>Soy Administrador</div><div className="text-sm opacity-90">Crear y configurar sala</div></div>
+                    </button>
+                    <button onClick={() => setGameState('playerJoin')} className="w-full px-6 py-6 bg-green-600 hover:bg-green-700 text-white rounded-lg text-lg font-semibold transition flex items-center justify-center gap-3 shadow-lg">
+                      <Play className="w-6 h-6" />
+                      <div className="text-left"><div>Soy Jugador</div><div className="text-sm opacity-90">Unirme con código</div></div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          if (gameState === 'adminSetup') {
+            return (
+              <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 p-8 flex items-center justify-center">
+                <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+                  <div className="flex items-center gap-3 mb-8">
+                    <Shield className="w-8 h-8 text-purple-600" />
+                    <h2 className="text-2xl font-bold text-gray-800">Configuración de Sala</h2>
+                  </div>
+                  <div className="space-y-6">
+                    <div>
+                      <label className="block text-gray-700 font-semibold mb-2">Correo electrónico (opcional)</label>
+                      <input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} placeholder="correo@ejemplo.com" className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-lg" />
+                      <p className="text-sm text-gray-500 mt-1">Los resultados se enviarán a este correo al finalizar</p>
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 font-semibold mb-2">Número de juegos a crear</label>
+                      <input type="number" min="1" max="50" value={numGames} onChange={(e) => { const val = e.target.value; if (val === '') { setNumGames(''); } else { const num = parseInt(val); if (!isNaN(num)) { setNumGames(Math.min(50, Math.max(1, num))); } } }} onBlur={(e) => { if (e.target.value === '' || parseInt(e.target.value) < 1) { setNumGames(1); } }} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-lg" />
+                      <p className="text-sm text-gray-500 mt-1">Generará múltiples salas con las mismas configuraciones</p>
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 font-semibold mb-2">Número de rondas</label>
+                      <input type="number" min="1" max="20" value={totalRounds} onChange={(e) => { const val = e.target.value; if (val === '') { setTotalRounds(''); } else { const num = parseInt(val); if (!isNaN(num)) { setTotalRounds(Math.min(20, Math.max(1, num))); } } }} onBlur={(e) => { if (e.target.value === '' || parseInt(e.target.value) < 1) { setTotalRounds(7); } }} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-lg" />
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 font-semibold mb-2">Tiempo por decisión (segundos)</label>
+                      <input type="number" min="5" max="120" value={timePerRound} onChange={(e) => { const val = e.target.value; if (val === '') { setTimePerRound(''); } else { const num = parseInt(val); if (!isNaN(num)) { setTimePerRound(Math.min(120, Math.max(5, num))); } } }} onBlur={(e) => { if (e.target.value === '' || parseInt(e.target.value) < 5) { setTimePerRound(30); } }} className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-lg" />
+                      <p className="text-sm text-gray-500 mt-1">Si no se elige, se coopera automáticamente</p>
+                    </div>
+                    <button onClick={createAdminGame} disabled={totalRounds === '' || timePerRound === '' || numGames === '' || totalRounds < 1 || timePerRound < 5 || numGames < 1} className="w-full px-6 py-4 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-lg font-semibold transition disabled:bg-gray-400 disabled:cursor-not-allowed">Crear {numGames > 1 ? `${numGames} Salas` : 'Sala'}</button>
+                    <button onClick={() => setGameState('menu')} className="w-full px-6 py-3 bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-lg font-semibold transition">Volver</button>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          if (gameState === 'adminLobby') {
+            return (
+              <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 p-8 flex items-center justify-center">
+                <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+                  <div className="flex items-center gap-3 mb-6">
+                    <Shield className="w-8 h-8 text-purple-600" />
+                    <h2 className="text-2xl font-bold text-gray-800">Panel de Administrador</h2>
+                  </div>
+                  <div className="bg-purple-50 rounded-lg p-6 mb-6">
+                    <p className="text-gray-700 mb-3 text-center font-semibold">Código de Sala:</p>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 bg-white px-4 py-3 rounded-lg border-2 border-purple-300 text-center">
+                        <span className="text-3xl font-bold text-purple-600 tracking-wider">{roomCode}</span>
+                      </div>
+                      <button onClick={copyRoomCode} className="p-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition" title="Copiar código">
+                        <Copy className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-3 mb-6">
+                    {gameData.adminEmail && (
+                      <div className="bg-green-50 rounded-lg p-4">
+                        <div className="flex items-center gap-2">
+                          <Mail className="w-5 h-5 text-green-600" />
+                          <p className="text-gray-700"><strong>Email:</strong> {gameData.adminEmail}</p>
+                        </div>
+                      </div>
+                    )}
+                    <div className="bg-blue-50 rounded-lg p-4"><p className="text-gray-700"><strong>Rondas:</strong> {gameData.totalRounds}</p></div>
+                    <div className="bg-blue-50 rounded-lg p-4"><p className="text-gray-700"><strong>Tiempo por decisión:</strong> {gameData.timePerRound} segundos</p></div>
+                  </div>
+                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                    <h3 className="font-bold mb-3 text-gray-700">Estado de Jugadores:</h3>
+                    <div className="space-y-2">
+                      <div className={`flex items-center justify-between p-3 rounded ${gameData.player1.connected ? 'bg-green-100' : 'bg-gray-200'}`}>
+                        <span className="font-semibold">Jugador 1</span>
+                        <span className={`text-sm ${gameData.player1.connected ? 'text-green-700' : 'text-gray-500'}`}>{gameData.player1.connected ? '✓ Conectado' : 'Esperando...'}</span>
+                      </div>
+                      <div className={`flex items-center justify-between p-3 rounded ${gameData.player2.connected ? 'bg-green-100' : 'bg-gray-200'}`}>
+                        <span className="font-semibold">Jugador 2</span>
+                        <span className={`text-sm ${gameData.player2.connected ? 'text-green-700' : 'text-gray-500'}`}>{gameData.player2.connected ? '✓ Conectado' : 'Esperando...'}</span>
+                      </div>
+                    </div>
+                  </div>
+                  {gameData.player1.connected && gameData.player2.connected ? (
+                    <div className="bg-green-50 rounded-lg p-4 text-center">
+                      <p className="text-green-700 font-semibold">✓ Ambos jugadores conectados</p>
+                      <p className="text-sm text-gray-600 mt-1">El juego iniciará automáticamente...</p>
+                    </div>
+                  ) : (
+                    <div className="flex justify-center"><RefreshCw className="w-8 h-8 text-purple-600 animate-spin" /></div>
+                  )}
+                  <button onClick={resetToMenu} className="w-full mt-4 px-6 py-3 bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-lg font-semibold transition">Cancelar</button>
+                </div>
+              </div>
+            );
+          }
+
+          if (gameState === 'multiAdminLobby') {
+            return (
+              <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 p-8">
+                <div className="max-w-4xl mx-auto">
+                  <div className="bg-white rounded-2xl shadow-2xl p-8">
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="flex items-center gap-3">
+                        <Shield className="w-8 h-8 text-purple-600" />
+                        <div>
+                          <h2 className="text-2xl font-bold text-gray-800">Códigos de Salas Generados</h2>
+                          <p className="text-sm text-gray-500">Comparte estos códigos con las parejas de jugadores</p>
+                        </div>
+                      </div>
+                      <button onClick={resetToMenu} className="px-4 py-2 bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-lg font-semibold transition">Volver al Menú</button>
+                    </div>
+
+                    <div className="bg-purple-50 rounded-lg p-6 mb-6">
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="font-bold text-gray-700">Configuración:</h3>
+                        <button onClick={copyAllCodes} className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                          <Copy className="w-4 h-4" />
+                          Copiar Todos los Códigos
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        {generatedCodes[0]?.game.adminEmail && (
+                          <div className="bg-white rounded-lg p-3">
+                            <div className="flex items-center gap-2">
+                              <Mail className="w-4 h-4 text-green-600" />
+                              <p className="text-sm text-gray-700"><strong>Email:</strong> {generatedCodes[0].game.adminEmail}</p>
+                            </div>
+                          </div>
+                        )}
+                        <div className="bg-white rounded-lg p-3">
+                          <p className="text-sm text-gray-700"><strong>Rondas:</strong> {generatedCodes[0]?.game.totalRounds}</p>
+                        </div>
+                        <div className="bg-white rounded-lg p-3">
+                          <p className="text-sm text-gray-700"><strong>Tiempo:</strong> {generatedCodes[0]?.game.timePerRound}s por ronda</p>
+                        </div>
+                        <div className="bg-white rounded-lg p-3">
+                          <p className="text-sm text-gray-700"><strong>Salas creadas:</strong> {generatedCodes.length}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <h3 className="font-bold text-gray-800 mb-3">Códigos de Salas:</h3>
+                      {generatedCodes.map((item, idx) => (
+                        <div key={item.code} className="bg-gray-50 rounded-lg p-4 flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            <span className="text-lg font-bold text-gray-500">#{idx + 1}</span>
+                            <span className="text-2xl font-bold text-purple-600 tracking-wider">{item.code}</span>
+                          </div>
+                          <button onClick={() => copyIndividualCode(item.code)} className="px-4 py-2 bg-purple-100 hover:bg-purple-200 text-purple-700 rounded-lg font-semibold transition flex items-center gap-2">
+                            <Copy className="w-4 h-4" />
+                            Copiar
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-6 bg-blue-50 rounded-lg p-4">
+                      <p className="text-sm text-gray-700">
+                        <strong>Instrucciones:</strong> Comparte cada código con una pareja de jugadores. Cada código es independiente y funcionará para un juego separado con las mismas reglas.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          if (gameState === 'playerJoin') {
+            return (
+              <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 p-8 flex items-center justify-center">
+                <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+                  <h2 className="text-2xl font-bold text-gray-800 mb-6">Unirse a Sala</h2>
+                  <div className="mb-6">
+                    <label className="block text-gray-700 font-semibold mb-2">Código de sala</label>
+                    <input type="text" value={inputRoomCode} onChange={(e) => setInputRoomCode(e.target.value.toUpperCase())} placeholder="Ej: ABC123" className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-lg uppercase" />
+                  </div>
+                  {error && (<div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">{error}</div>)}
+                  <div className="space-y-3 mb-6">
+                    <button onClick={() => joinAsPlayer(1)} disabled={!inputRoomCode || isLoading} className="w-full px-6 py-4 bg-green-600 hover:bg-green-700 text-white rounded-lg text-lg font-semibold transition disabled:bg-gray-400 disabled:cursor-not-allowed">{isLoading ? 'Conectando...' : 'Unirse como Jugador 1'}</button>
+                    <button onClick={() => joinAsPlayer(2)} disabled={!inputRoomCode || isLoading} className="w-full px-6 py-4 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-lg font-semibold transition disabled:bg-gray-400 disabled:cursor-not-allowed">{isLoading ? 'Conectando...' : 'Unirse como Jugador 2'}</button>
+                  </div>
+                  <button onClick={() => setGameState('menu')} className="w-full px-6 py-3 bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-lg font-semibold transition">Volver</button>
+                </div>
+              </div>
+            );
+          }
+
+          if (!gameData) return null;
+
+          const isPlayer = role === 'player1' || role === 'player2';
+          const playerNum = role === 'player1' ? 1 : 2;
+          const myChoice = isPlayer ? gameData[`player${playerNum}`].choice : null;
+          const isMyTurn = isPlayer && gameData.phase === 'playing' && !myChoice;
+          const waitingForOther = isPlayer && gameData.phase === 'playing' && myChoice;
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 p-8">
+              <div className="max-w-4xl mx-auto">
+                <div className="bg-white rounded-2xl shadow-2xl p-8 mb-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-3">
+                      {role === 'admin' ? <Shield className="w-8 h-8 text-purple-600" /> : <Users className="w-8 h-8 text-purple-600" />}
+                      <div>
+                        <h1 className="text-3xl font-bold text-gray-800">Dilema del Prisionero</h1>
+                        <p className="text-sm text-gray-500">Sala: {roomCode} | {role === 'admin' ? 'Administrador' : role === 'player1' ? 'Jugador 1' : 'Jugador 2'}</p>
+                      </div>
+                    </div>
+                    <button onClick={resetToMenu} className="flex items-center gap-2 px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg transition">
+                      <RotateCcw className="w-4 h-4" />Salir
+                    </button>
+                  </div>
+
+                  {timeLeft !== null && gameData.phase === 'playing' && (
+                    <div className="mb-6">
+                      <div className={`rounded-lg p-4 text-center ${timeLeft <= 10 ? 'bg-red-100' : 'bg-blue-50'}`}>
+                        <div className="flex items-center justify-center gap-2 mb-2">
+                          <Clock className={`w-6 h-6 ${timeLeft <= 10 ? 'text-red-600' : 'text-blue-600'}`} />
+                          <span className="text-sm font-semibold text-gray-600">Tiempo restante</span>
+                        </div>
+                        <div className={`text-5xl font-bold ${timeLeft <= 10 ? 'text-red-600' : 'text-blue-600'}`}>{timeLeft}s</div>
+                        {timeLeft <= 10 && (<p className="text-sm text-red-600 mt-2">¡Si no eliges, se cooperará automáticamente!</p>)}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-4 mb-8">
+                    <div className="bg-blue-50 rounded-lg p-4 text-center">
+                      <div className="text-sm text-gray-600 mb-1">Ronda</div>
+                      <div className="text-3xl font-bold text-blue-600">{gameData.round}/{gameData.totalRounds}</div>
+                    </div>
+                    <div className="bg-green-50 rounded-lg p-4 text-center">
+                      <div className="text-sm text-gray-600 mb-1">Jugador 1</div>
+                      <div className="text-3xl font-bold text-green-600">{gameData.player1.score}</div>
+                    </div>
+                    <div className="bg-orange-50 rounded-lg p-4 text-center">
+                      <div className="text-sm text-gray-600 mb-1">Jugador 2</div>
+                      <div className="text-3xl font-bold text-orange-600">{gameData.player2.score}</div>
+                    </div>
+                  </div>
+
+                  {isMyTurn && (
+                    <div className={`${playerNum === 1 ? 'bg-green-50' : 'bg-orange-50'} rounded-xl p-8 text-center`}>
+                      <h2 className={`text-2xl font-bold ${playerNum === 1 ? 'text-green-700' : 'text-orange-700'} mb-6`}>Tu Turno</h2>
+                      <p className="text-gray-700 mb-6">Elige tu estrategia para esta ronda</p>
+                      <div className="flex gap-4 justify-center">
+                        <button onClick={() => makeChoice('cooperar')} className="px-8 py-4 bg-green-500 hover:bg-green-600 text-white rounded-lg text-lg font-semibold transition transform hover:scale-105">Cooperar</button>
+                        <button onClick={() => makeChoice('no cooperar')} className="px-8 py-4 bg-red-500 hover:bg-red-600 text-white rounded-lg text-lg font-semibold transition transform hover:scale-105">No Cooperar</button>
+                      </div>
+                    </div>
+                  )}
+
+                  {waitingForOther && (
+                    <div className="bg-blue-50 rounded-xl p-8 text-center">
+                      <h2 className="text-2xl font-bold text-blue-700 mb-4">Esperando al otro jugador...</h2>
+                      <p className="text-gray-600 mb-2">Ya elegiste: <span className="font-bold capitalize">{myChoice}</span></p>
+                      <RefreshCw className="w-8 h-8 text-blue-600 animate-spin mx-auto mt-4" />
+                    </div>
+                  )}
+
+                  {role === 'admin' && gameData.phase === 'playing' && (
+                    <div className="bg-purple-50 rounded-xl p-8 text-center">
+                      <h2 className="text-2xl font-bold text-purple-700 mb-4">Observando Ronda {gameData.round}</h2>
+                      <p className="text-gray-600 mb-4">Los jugadores están tomando sus decisiones...</p>
+                      <div className="grid grid-cols-2 gap-4 mt-4">
+                        <div className={`p-4 rounded-lg ${gameData.player1.choice ? 'bg-green-100' : 'bg-gray-200'}`}>
+                          <p className="font-semibold">Jugador 1</p>
+                          <p className="text-sm">{gameData.player1.choice ? '✓ Decidió' : 'Pensando...'}</p>
+                        </div>
+                        <div className={`p-4 rounded-lg ${gameData.player2.choice ? 'bg-green-100' : 'bg-gray-200'}`}>
+                          <p className="font-semibold">Jugador 2</p>
+                          <p className="text-sm">{gameData.player2.choice ? '✓ Decidió' : 'Pensando...'}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {gameData.phase === 'result' && (
+                    <div className="bg-purple-50 rounded-xl p-8">
+                      <h2 className="text-2xl font-bold text-purple-700 mb-6 text-center">Resultado de la Ronda {gameData.round}</h2>
+                      <div className="grid grid-cols-2 gap-6 mb-6">
+                        <div className="bg-white rounded-lg p-6 border-2 border-green-300">
+                          <h3 className="font-bold text-lg mb-2 text-green-700">Jugador 1</h3>
+                          <p className="text-gray-700 mb-2">Eligió: <span className="font-bold capitalize">{gameData.player1.choice}</span></p>
+                          <p className="text-2xl font-bold text-green-600">+{gameData.lastRoundPoints.p1} puntos</p>
+                        </div>
+                        <div className="bg-white rounded-lg p-6 border-2 border-orange-300">
+                          <h3 className="font-bold text-lg mb-2 text-orange-700">Jugador 2</h3>
+                          <p className="text-gray-700 mb-2">Eligió: <span className="font-bold capitalize">{gameData.player2.choice}</span></p>
+                          <p className="text-2xl font-bold text-orange-600">+{gameData.lastRoundPoints.p2} puntos</p>
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-lg p-4 mb-6">
+                        <h3 className="font-bold mb-2 text-gray-700">Puntuación Acumulada</h3>
+                        <div className="flex justify-around">
+                          <div><span className="text-gray-600">Jugador 1: </span><span className="text-2xl font-bold text-green-600">{gameData.player1.score}</span></div>
+                          <div><span className="text-gray-600">Jugador 2: </span><span className="text-2xl font-bold text-orange-600">{gameData.player2.score}</span></div>
+                        </div>
+                      </div>
+                      {resultCountdown !== null && (
+                        <div className="bg-blue-50 rounded-lg p-4 text-center">
+                          <p className="text-gray-700">{gameData.round < gameData.totalRounds ? `Siguiente ronda en: ${resultCountdown}s` : `Resultados finales en: ${resultCountdown}s`}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {gameData.phase === 'finished' && (
+                    <div className="bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-xl p-8">
+                      <div className="flex items-center justify-center gap-3 mb-6">
+                        <Trophy className="w-10 h-10 text-yellow-600" />
+                        <h2 className="text-3xl font-bold text-yellow-800">¡Juego Terminado!</h2>
+                      </div>
+                      <div className="bg-white rounded-lg p-6 mb-6">
+                        <h3 className="text-xl font-bold mb-4 text-gray-800">Puntuación Final</h3>
+                        <div className="grid grid-cols-2 gap-4 mb-4">
+                          <div className="text-center p-4 bg-green-50 rounded-lg">
+                            <div className="text-lg text-gray-600">Jugador 1</div>
+                            <div className="text-4xl font-bold text-green-600">{gameData.player1.score}</div>
+                          </div>
+                          <div className="text-center p-4 bg-orange-50 rounded-lg">
+                            <div className="text-lg text-gray-600">Jugador 2</div>
+                            <div className="text-4xl font-bold text-orange-600">{gameData.player2.score}</div>
+                          </div>
+                        </div>
+                        <div className="text-center text-2xl font-bold text-purple-700">
+                          {gameData.player1.score > gameData.player2.score && '🎉 ¡Ganó el Jugador 1!'}
+                          {gameData.player2.score > gameData.player1.score && '🎉 ¡Ganó el Jugador 2!'}
+                          {gameData.player1.score === gameData.player2.score && '🤝 ¡Empate!'}
+                        </div>
+                      </div>
+                      {role === 'admin' && gameData.adminEmail && !emailSent && (
+                        <button onClick={sendResultsEmail} className="w-full mb-4 px-8 py-4 bg-green-600 hover:bg-green-700 text-white rounded-lg text-lg font-semibold transition flex items-center justify-center gap-2">
+                          <Mail className="w-5 h-5" />Enviar Resultados por Email
+                        </button>
+                      )}
+                      {emailSent && (<div className="mb-4 p-4 bg-green-100 text-green-700 rounded-lg text-center">✓ Cliente de email abierto con los resultados</div>)}
+                      <button onClick={resetToMenu} className="w-full px-8 py-4 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-lg font-semibold transition">Volver al Menú</button>
+                    </div>
+                  )}
+                </div>
+
+                {gameData.history.length > 0 && (
+                  <div className="bg-white rounded-2xl shadow-2xl p-8">
+                    <h2 className="text-2xl font-bold text-gray-800 mb-4">Historial de Rondas</h2>
+                    <div className="space-y-2">
+                      {gameData.history.map((h, idx) => (
+                        <div key={idx} className="bg-gray-50 rounded-lg p-4 grid grid-cols-4 gap-4 items-center">
+                          <div className="font-bold text-gray-600">Ronda {h.round}</div>
+                          <div className="text-center">
+                            <div className="text-sm text-gray-500">J1: {h.p1Choice}</div>
+                            <div className="font-bold text-green-600">+{h.p1Points}</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-sm text-gray-500">J2: {h.p2Choice}</div>
+                            <div className="font-bold text-orange-600">+{h.p2Points}</div>
+                          </div>
+                          <div className="text-right text-sm text-gray-600">
+                            Total: {gameData.history.slice(0, idx + 1).reduce((sum, r) => sum + r.p1Points, 0)} - {gameData.history.slice(0, idx + 1).reduce((sum, r) => sum + r.p2Points, 0)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        }
+        
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<PrisonersDilemma />);
+    </script>
+</body>
+</html>
